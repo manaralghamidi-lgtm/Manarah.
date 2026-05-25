@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Manarah | منصة إدارة وتطوير المسارات التقنية</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<style>
+:root {
+  --bg-main: #0f172a;
+  --bg-card: #1e293b;
+  --primary: #3b82f6;
+  --primary-hover: #2563eb;
+  --success: #10b981;
+  --text-main: #f8fafc;
+  --text-muted: #94a3b8;
+  --border-color: #334155;
+  --transition-page: opacity 0.4s cubic-bezier(0.25, 1, 0.5, 1), transform 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+  --transition-smooth: all 0.3s ease;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { 
+  font-family: 'Cairo', sans-serif; 
+  background-color: var(--bg-main); 
+  color: var(--text-main); 
+  overflow-x: hidden; 
+  min-height: 100vh;
+  line-height: 1.6;
+  display: flex;
+  flex-direction: column;
+}
+
+#page-loader-bar { 
+  position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 9999; 
+  background: var(--primary); width: 0%; transition: width 0.3s ease, opacity 0.3s ease; opacity: 0;
+}
+
+#xp-bar-wrap { position: fixed; top: 3px; left: 0; right: 0; height: 4px; z-index: 9990; background: rgba(255, 255, 255, 0.05); }
+#xp-bar-fill { height: 100%; background: linear-gradient(90deg, var(--primary), var(--success)); transition: width .5s ease; }
+
+#xp-popup {
+  position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0.9);
+  background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 30px 50px; text-align: center;
+  box-shadow: 0 20px 40px rgba(0,0,0,0.5); z-index: 8000; pointer-events: none; opacity: 0; transition: var(--transition-smooth);
+}
+#xp-popup.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+.xp-popup-num { font-size: 36px; font-weight: 900; color: var(--primary); }
+.xp-popup-label { color: var(--text-main); font-weight: 700; margin-top: 5px; }
+
+.cert-overlay {
+  position: fixed; inset: 0; background: rgba(15, 23, 42, 0.95); backdrop-filter: blur(8px);
+  z-index: 9999; display: none; align-items: center; justify-content: center; padding: 20px; opacity: 0; transition: opacity 0.3s ease;
+}
+.cert-card {
+  background: var(--bg-card); border: 2px solid var(--success); border-radius: 16px; padding: 45px;
+  max-width: 650px; width: 100%; text-align: center; box-shadow: 0 25px 50px rgba(0,0,0,0.5);
+  transform: scale(0.95); transition: transform 0.3s ease;
+}
+
+.main-container {
+  flex: 1;
+  width: 100%;
+}
+
+.page { 
+  display: none; 
+  opacity: 0; 
+  transform: translateY(12px); 
+  transition: var(--transition-page); 
+  padding: 40px 20px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+.page.active { display: block; }
+.page.fade-in { opacity: 1; transform: translateY(0); }
+
+#page-register { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 80vh; }
+.register-card { background: var(--bg-card); border-radius: 12px; padding: 40px; width: 100%; max-width: 480px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); border: 1px solid var(--border-color); }
+.register-card h1 { font-size: 28px; font-weight: 700; text-align: center; margin-bottom: 8px; }
+.register-card h1 span { color: var(--primary); }
+.register-card p { text-align: center; color: var(--text-muted); font-size: 14px; margin-bottom: 30px; }
+.form-group { margin-bottom: 20px; }
+.form-group label { display: block; font-size: 13px; font-weight: 600; color: var(--text-muted); margin-bottom: 8px; }
+.form-group input { width: 100%; padding: 12px 16px; background: var(--bg-main); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-main); font-family: inherit; font-size: 14px; outline: none; transition: var(--transition-smooth); }
+.form-group input:focus { border-color: var(--primary); }
+
+.btn-primary { padding: 14px 28px; background: var(--primary); color: #fff; border: none; border-radius: 8px; font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer; transition: var(--transition-smooth); display: inline-flex; align-items: center; gap: 10px; justify-content: center; }
+.btn-primary:hover { background: var(--primary-hover); }
+
+#page-fields { text-align: center; padding-top: 30px; }
+.fields-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; margin: 40px 0; text-align: right; }
+.field-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 10px; padding: 25px; cursor: pointer; transition: var(--transition-smooth); position: relative; display: flex; flex-direction: column; height: 100%; }
+.field-card.selected { border-color: var(--primary); background: rgba(59, 130, 246, 0.03); }
+.field-icon { font-size: 26px; color: var(--primary); margin-bottom: 15px; }
+.field-name { font-size: 16px; font-weight: 700; margin-bottom: 5px; }
+.field-desc { font-size: 12px; color: var(--text-muted); line-height: 1.5; flex-grow: 1; }
+
+.dashboard-wrapper { display: flex; flex-direction: column; gap: 25px; width: 100%; }
+.dashboard-header { background: var(--bg-card); padding: 20px 30px; border-radius: 12px; display: flex; align-items: center; justify-content: space-between; border: 1px solid var(--border-color); gap: 15px; }
+.dash-logo { font-size: 22px; font-weight: 700; white-space: nowrap; }
+.dash-logo span { color: var(--primary); }
+.dash-header-right { display: flex; gap: 15px; align-items: center; flex-wrap: wrap; }
+.xp-badge { padding: 6px 16px; background: rgba(5b, 130, 246, 0.1); border: 1px solid var(--primary); color: var(--primary); border-radius: 20px; font-size: 13px; font-weight: 700; }
+.dash-user { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; }
+
+/* إخفاء السكرول بار تماماً مع ضمان مرونة التمرير الهيدروليكي */
+.dash-nav { 
+  display: flex; 
+  gap: 10px; 
+  overflow-x: auto; 
+  padding-bottom: 8px; 
+  scrollbar-width: none; 
+  -ms-overflow-style: none; 
+}
+.dash-nav::-webkit-scrollbar {
+  display: none; 
+}
+
+.dash-tab { padding: 12px 24px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-card); color: var(--text-muted); font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: var(--transition-smooth); display: inline-flex; align-items: center; gap: 8px; }
+.dash-tab:hover { color: var(--text-main); border-color: var(--primary); }
+.dash-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+.level-bar-section { background: var(--bg-card); border-radius: 12px; padding: 25px 30px; display: flex; align-items: center; gap: 20px; border: 1px solid var(--border-color); }
+.level-badge { padding: 10px 20px; background: var(--bg-main); border-radius: 8px; font-weight: 900; border: 1px solid var(--primary); text-align: center; min-width: 80px; }
+.level-badge .lv-num { font-size: 24px; color: var(--primary); display: block; }
+.level-badge .lv-text { font-size: 10px; color: var(--text-muted); }
+.level-info { flex: 1; width: 100%; }
+.level-title { font-size: 16px; font-weight: 700; margin-bottom: 8px; }
+.level-xp-bar { height: 8px; background: var(--bg-main); border-radius: 10px; overflow: hidden; margin-bottom: 6px; }
+.level-xp-fill { height: 100%; background: var(--primary); transition: width .5s ease; }
+
+.overview-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+.stat-card { background: var(--bg-card); border-radius: 12px; padding: 25px; text-align: center; border: 1px solid var(--border-color); }
+.stat-num { font-size: 32px; font-weight: 900; margin: 5px 0; }
+.stat-label { font-size: 13px; color: var(--text-muted); font-weight: 600; }
+
+.dash-main-content { display: none; opacity: 0; transform: translateY(8px); transition: var(--transition-page); }
+.dash-main-content.active { display: block; }
+.dash-main-content.fade-in { opacity: 1; transform: translateY(0); }
+
+.roadmap-field-title { font-size: 18px; font-weight: 700; margin-bottom: 25px; padding: 15px 20px; background: var(--bg-card); border-radius: 8px; border-right: 4px solid var(--primary); border-left: 1px solid var(--border-color); border-top: 1px solid var(--border-color); border-bottom: 1px solid var(--border-color); }
+.step-card { background: var(--bg-card); border-radius: 12px; padding: 30px; border: 1px solid var(--border-color); margin-bottom: 25px; display: flex; flex-direction: column; gap: 20px; }
+.step-header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid var(--border-color); padding-bottom: 12px; gap: 10px; }
+.step-title { font-size: 17px; font-weight: 700; color: var(--text-main); }
+.step-phase { font-size: 12px; color: var(--primary); font-weight: 700; white-space: nowrap; }
+.step-desc { font-size: 13px; color: var(--text-muted); line-height: 1.7; }
+
+.sources-container { background: var(--bg-main); border: 1px solid var(--border-color); border-radius: 8px; padding: 20px; overflow-x: auto; }
+.sources-title { font-size: 13px; font-weight: 700; margin-bottom: 15px; color: var(--primary); display: flex; align-items: center; gap: 8px; }
+.sources-table-wrapper { width: 100%; overflow-x: auto; }
+.sources-table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: right; min-width: 500px; }
+.sources-table th, .sources-table td { padding: 12px; border-bottom: 1px solid var(--border-color); }
+.sources-table th { color: var(--text-muted); font-weight: 700; }
+.source-link { color: var(--primary); text-decoration: none; font-weight: 700; display: inline-flex; align-items: center; gap: 5px; }
+.source-link:hover { text-decoration: underline; }
+
+.project-submission-box { background: rgba(59, 130, 246, 0.02); border: 1px solid var(--border-color); border-radius: 8px; padding: 20px; margin-top: 10px; display: flex; flex-direction: column; gap: 15px; }
+.project-input-group { display: flex; flex-direction: column; gap: 8px; }
+.project-input-group label { font-size: 12px; color: var(--text-muted); font-weight: 600; }
+.project-input-group input { padding: 12px; background: var(--bg-main); border: 1px solid var(--border-color); border-radius: 6px; color: #fff; font-family: inherit; font-size: 13px; outline: none; }
+.project-input-group input:focus { border-color: var(--primary); }
+
+.ideas-box { background: var(--bg-main); border: 1px dashed var(--border-color); border-radius: 8px; padding: 20px; }
+.ideas-box h4 { font-size: 13px; font-weight: 700; margin-bottom: 12px; color: var(--text-main); }
+.ideas-box ul { padding-right: 20px; font-size: 13px; color: var(--text-muted); }
+.ideas-box li { margin-bottom: 8px; }
+
+.btn-check { padding: 12px 24px; border-radius: 6px; border: none; background: var(--primary); color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; align-self: flex-end; transition: var(--transition-smooth); display: inline-flex; align-items: center; gap: 8px; }
+.btn-check:hover { background: var(--primary-hover); }
+.btn-check.done { background: var(--success); }
+
+/* تذييل الصفحة */
+footer {
+  background-color: var(--bg-card);
+  border-top: 1px solid var(--border-color);
+  padding: 25px 20px;
+  text-align: center;
+  margin-top: auto;
+  width: 100%;
+}
+.footer-text {
+  font-size: 14px;
+  color: var(--text-main);
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+.footer-text span {
+  color: var(--primary);
+  font-weight: 900;
+}
+.footer-socials {
+  display: flex;
+  justify-content: center;
+  gap: 15px;
+  flex-wrap: wrap;
+}
+.social-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--bg-main);
+  border: 1px solid var(--border-color);
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  text-decoration: none;
+  transition: var(--transition-smooth);
+}
+.social-btn:hover {
+  color: #fff;
+  transform: translateY(-3px);
+}
+.social-btn.linkedin:hover { background: #0077b5; border-color: #0077b5; }
+.social-btn.twitter:hover { background: #111111; border-color: #333333; }
+.social-btn.telegram:hover { background: #0088cc; border-color: #0088cc; }
+
+@media(max-width: 992px) {
+  .fields-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+}
+@media(max-width: 768px) {
+  .dashboard-header { flex-direction: column; gap: 15px; align-items: flex-start; padding: 15px 20px; }
+  .dash-header-right { width: 100%; justify-content: space-between; }
+  .level-bar-section { flex-direction: column; align-items: flex-start; padding: 20px; }
+  .level-badge { width: 100%; min-width: unset; }
+  .page { padding: 20px 15px; }
+  .step-card { padding: 20px; }
+  .btn-check { width: 100%; justify-content: center; }
+}
+@media(max-width: 480px) {
+  .register-card { padding: 25px 20px; }
+  .register-card h1 { font-size: 24px; }
+  .stat-num { font-size: 26px; }
+  .roadmap-field-title { font-size: 15px; padding: 12px; }
+  .step-header { flex-direction: column; gap: 5px; }
+}
+</style>
+</head>
+<body>
+
+<div id="page-loader-bar"></div>
+<div id="xp-bar-wrap"><div id="xp-bar-fill" style="width:0%"></div></div>
+
+<div id="xp-popup" class="xp-popup">
+  <div class="xp-popup-num" id="xp-popup-num">+50 XP</div>
+  <div class="xp-popup-label" id="xp-popup-label">تم تحديث المزامنة والتقدم</div>
+</div>
+
+<div id="cert-modal-overlay" class="cert-overlay">
+  <div class="cert-card" id="cert-card-panel">
+    <div class="cert-title">شهادة اجتياز المسار التقني المعتمد</div>
+    <div class="cert-subtitle">MANARAH TECHNICAL HUB</div>
+    <p class="cert-text">تأكيد رسمي وموثق بعد مراجعة وقبول المشروع الختامي المرفوع والمزامنة السحابية بنجاح للمطور:</p>
+    <div class="cert-holder" id="cert-player-name">Manarah</div>
+    <p class="cert-text" id="cert-track-text">استكمال التطبيقات العملية والمشروع العملي الختامي المعتمد للمسار بنجاح تام.</p>
+    <div class="cert-footer">
+      <div>رقم التوثيق المعتمد: M-VERIFIED-2026</div>
+      <div>الحالة: مصدق ومعتمد بالكامل</div>
+    </div>
+    <button class="btn-primary" style="margin-top:25px; width: 100%;" onclick="closeCertificate()">إغلاق وحفظ ومتابعة الأداء</button>
+  </div>
+</div>
+
+<div class="main-container">
+  <div class="page active fade-in" id="page-register">
+    <div class="register-card">
+      <h1>منصة <span>Manarah</span></h1>
+      <p>نظام إدارة ومتابعة خطط التدريب والمسارات التقنية الحديثة والمزامنة الفورية للبيانات السحابية</p>
+      <div class="form-group">
+        <label>اسم المستخدم / المطور (سيتم اعتماده على الوثائق والشهادات الرسمية)</label>
+        <input type="text" id="reg-name" placeholder="أدخل الاسم الكامل هنا..." value="Manarah">
+      </div>
+      <button class="btn-primary" style="width: 100%" id="btn-start-adventure">إنشاء لوحة التحكم والدخول للمسارات</button>
+    </div>
+  </div>
+
+  <div class="page" id="page-fields">
+    <h1 style="font-size: 26px; font-weight: 900;">تفعيل المسارات التدريبية المعتمدة</h1>
+    <p style="color:var(--text-muted); font-size:14px; margin-top:5px;">اختر المسارات لربط المحرك التدريبي ومزامنة مصادر البيانات مباشرة في حسابك</p>
+    <div class="fields-grid" id="fields-grid"></div>
+    <button class="btn-primary" style="padding:14px 50px;" id="btn-build-dash">بناء وتجهيز بيئة المتابعة التفاعلية</button>
+  </div>
+
+  <div class="page" id="page-dashboard">
+    <div class="dashboard-wrapper">
+      <div class="dashboard-header">
+        <div class="dash-logo">منصة <span>Manarah</span></div>
+        <div class="dash-header-right">
+          <span class="xp-badge" id="header-xp">0 XP</span>
+          <div class="dash-user">
+            <i class="fas fa-user-circle" style="font-size:20px; color:var(--primary)"></i>
+            <span id="dash-username">المطور</span>
+          </div>
+        </div>
+      </div>
+      
+      <div class="dash-nav" id="dash-nav"></div>
+      
+      <div class="dash-content">
+        <div class="dash-section dash-main-content active fade-in" id="section-overview">
+          <div class="level-bar-section">
+            <div class="level-badge">
+              <span class="lv-num" id="user-lv-num">1</span>
+              <span class="lv-text">LEVEL</span>
+            </div>
+            <div class="level-info">
+              <div class="level-title" id="user-lv-title">مستشار المسار التقني المتقدم</div>
+              <div class="level-xp-bar"><div class="level-xp-fill" id="user-lv-fill" style="width:0%"></div></div>
+              <div class="level-xp-label" id="user-lv-label">0 / 120 XP للانتقال للمستوى التالي</div>
+            </div>
+          </div>
+          <div style="margin-top: 25px;" class="overview-stats" id="overview-stats"></div>
+        </div>
+        
+        <div class="dash-section dash-main-content" id="section-roadmap">
+          <div id="roadmap-content"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="footer-text">صنع بكل شغف بواسطة <span>Manar</span> © 2026</div>
+  <div class="footer-socials">
+    <a href="http://linkedin.com/in/manar-a-alghamdi" target="_blank" class="social-btn linkedin" title="LinkedIn"><i class="fa-brands fa-linkedin-in"></i></a>
+    <a href="https://x.com/manar0ali?s=21" target="_blank" class="social-btn twitter" title="X"><i class="fa-brands fa-x-twitter"></i></a>
+    <a href="https://t.me/manaralghamdi1" target="_blank" class="social-btn telegram" title="Telegram"><i class="fa-brands fa-telegram-plane"></i></a>
+  </div>
+</footer>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+  import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-analytics.js";
+  import { getDatabase, ref, set } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyBGTyei06oF1NUqQEzElnde28tEujqgJ14",
+    authDomain: "manarah-8d80c.firebaseapp.com",
+    projectId: "manarah-8d80c",
+    storageBucket: "manarah-8d80c.firebasestorage.app",
+    messagingSenderId: "842424910319",
+    appId: "1:842424910319:web:e8f3abc7ef5511c49a761a",
+    measurementId: "G-MKN0P5J7PY"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const analytics = getAnalytics(app);
+  const db = getDatabase(app);
+
+const FIELDS = [
+  {id:'ai', icon:'<i class="fas fa-brain"></i>', name:'الذكاء الاصطناعي', desc:'هندسة الأوامر المتقدمة، نماذج اللغة الكبيرة وتطبيقات الذكاء التفاعلي'},
+
+  {id:'automation', icon:'<i class="fas fa-robot"></i>', name:'تعلم الأتمتة', desc:'أتمتة المهام الذكية، سير العمل التلقائي، وبناء السكربتات البرمجية الموفرة للوقت'},
+
+  {id:'uiux', icon:'<i class="fas fa-bezier-curve"></i>', name:'UI / UX Design', desc:'بناء الأنظمة المرئية وتصميم واجهات مستخدم مبهجة وعالية التباين والاستقرار'},
+
+  {id:'programming', icon:'<i class="fas fa-code"></i>', name:'البرمجة والتطوير', desc:'تأسيس المنطق البرمجي السليم وبناء الواجهات والتطبيقات المتكاملة المستقرة'},
+
+  {id:'graphic_design', icon:'<i class="fas fa-palette"></i>', name:'تصميم الجرافيك', desc:'دراسة نظريات الألوان، الهوية البصرية، تصميم المنشورات والشعارات باحترافية'},
+
+  {id:'cryptography', icon:'<i class="fas fa-lock"></i>', name:'التشفير', desc:'حماية البيانات وبناء أنظمة التشفير الحديثة'},
+
+  {id:'english', icon:'<i class="fas fa-language"></i>', name:'تعلم اللغة الإنجليزية', desc:'المحادثة المهنية في بيئات العمل'},
+
+  {id:'project_management', icon:'<i class="fas fa-tasks"></i>', name:'إدارة المشاريع', desc:'منهجيات Agile و Scrum وتنظيم الفرق التقنية'},
+  {id: 'Games', icon: '<i class="fas fa-gamepad"></i>', name: 'تطوير الألعاب', desc: 'أساسيات محركات الألعاب (Unity/Unreal)، برمجة المنطق، وتصميم آليات اللعب التفاعلية'},
+
+  {id: 'data_analysis', icon: '<i class="fas fa-chart-line"></i>', name: 'تحليل البيانات', desc: 'تنظيف البيانات، الاستكشاف الإحصائي، وتصميم لوحات تحكم تفاعلية لاتخاذ القرارات'}
+];
+
+const ROADMAPS = {
+  programming: [
+    {
+      phase: 'Full Stack',
+      title: 'Full Stack Development',
+      desc: 'تعلم تطوير تطبيقات الويب الكاملة من الصفر حتى الاحتراف.',
+      sources: [
+        { type: 'سطر', name: 'Full Stack 1', url: 'https://satr.tuwaiq.edu.sa/path/OTZExaETAH/view' },
+        { type: 'سطر', name: 'Full Stack 2', url: 'https://satr.tuwaiq.edu.sa/path/qmgnjLVsLA/view' },
+        { type: 'يوتيوب', name: 'Full Stack Video', url: 'https://youtube.com/watch?v=LG7ff9TVWjM&si=-2VLA1OBJUoWtj-j' }
+      ]
+    },
+    {
+      phase: 'Frontend',
+      title: 'Frontend Development',
+      desc: 'HTML, CSS, JavaScript وبناء واجهات احترافية.',
+      sources: [
+        { type: 'سطر', name: 'Frontend', url: 'https://satr.tuwaiq.edu.sa/course/CATspNvVjT/view' },
+        { type: 'سطر', name: 'HTML', url: 'https://satr.tuwaiq.edu.sa/course/hNUwyBUKmF/view' },
+        { type: 'سطر', name: 'CSS', url: 'https://satr.tuwaiq.edu.sa/course/vZLAcAzoFz/view' },
+        { type: 'سطر', name: 'Responsive', url: 'https://satr.tuwaiq.edu.sa/course/MxhtosVATL/view' },
+        { type: 'سطر', name: 'JavaScript', url: 'https://satr.tuwaiq.edu.sa/course/lnCDammOOq/view' },
+        { type: 'سطر', name: 'DOM', url: 'https://satr.tuwaiq.edu.sa/course/cKCPvecdYe/view' },
+        { type: 'سطر', name: 'Advanced Frontend', url: 'https://satr.tuwaiq.edu.sa/course/VfLjxUkrpc/view' }
+      ]
+    },
+    {
+      phase: 'Apps',
+      title: 'تطوير التطبيقات',
+      desc: 'بناء تطبيقات وربطها بالبيانات.',
+      sources: [
+        { type: 'سطر', name: 'Apps 1', url: 'https://satr.tuwaiq.edu.sa/course/hWnYYAjPcv/view' },
+        { type: 'سطر', name: 'Apps 2', url: 'https://satr.tuwaiq.edu.sa/course/RCRE2cZvR9/view' },
+        { type: 'سطر', name: 'Path', url: 'https://satr.tuwaiq.edu.sa/path/KGYLmAVZWT/view' }
+      ]
+    },
+   {
+  phase: 'المشروع التطبيقي الختامي للمسار',
+  isProject: true,
+  title: 'المشروع العملي النهائي لمسار تطوير المواقع والتطبيقات',
+  desc: 'تصميم وبناء تطبيق ويب أو تطبيق جوال متكامل يدمج الواجهة الأمامية والخلفية وقاعدة البيانات، مع التركيز على الأداء، تجربة المستخدم، والأمان، وربط البيانات بشكل حي (Real-time).',
+  ideas: [
+    'بناء منصة إدارة مهام (Task Manager) تحتوي على تسجيل دخول، إنشاء مهام، تتبع الحالة، وتنبيهات فورية باستخدام Firebase أو Node.js.',
+    'تصميم متجر إلكتروني متكامل (E-Commerce) يشمل عرض المنتجات، سلة مشتريات، الدفع التجريبي، ولوحة تحكم للإدارة.',
+    'إنشاء تطبيق تدوين ملاحظات (Notes App) مع مزامنة سحابية، تصنيفات، والبحث داخل المحتوى مع حفظ تلقائي.',
+    'تطوير لوحة تحكم (Dashboard) تعرض بيانات تحليلية (Analytics) باستخدام Charts وربطها بقاعدة بيانات حقيقية.',
+    'بناء تطبيق محادثة (Chat App) يدعم الرسائل الفورية باستخدام WebSockets أو Firebase Realtime Database.',
+    'تصميم نظام حجز (Booking System) مثل حجز مواعيد أو خدمات مع إدارة المستخدمين والتقويم والتنبيهات.'
+  ]
+}
+  ],
+
+  ai: [
+    {
+      phase: 'AI',
+      title: 'أساسيات الذكاء الاصطناعي',
+      sources: [
+        { type: 'سطر', name: 'AI Path', url: 'https://satr.tuwaiq.edu.sa/path/zaNuCyeqGx/view' },
+        { type: 'يوتيوب', name: 'AI Video', url: 'https://youtube.com/watch?v=2BpCk4d2Cc0&si=9yQdGihmTjQCmhhD' }
+      ]
+    },
+    {
+      phase: 'ML',
+      title: 'Machine Learning (التعلم الآلي)',
+      sources: [
+        { type: 'يوتيوب', name: 'ML Playlist', url: 'https://youtube.com/playlist?list=PLXlHqMRg9lAbzySbK_1P6ZNAqI0ckBzqO' }
+      ]
+    },
+    {
+      phase: 'DL',
+      title: 'Deep Learning (التعلم العميق)',
+      sources: [
+        { type: 'يوتيوب', name: 'DL Playlist', url: 'https://youtube.com/playlist?list=PLH0em1f_fBoQCvAIJeWJtqSVoE3quQXue' }
+      ]
+    },
+    {
+      phase: 'NLP',
+      title: 'NLP (معالجة اللغات الطبيعية)',
+      sources: [
+        { type: 'يوتيوب', name: 'NLP Playlist', url: 'https://youtube.com/playlist?list=PLUQ5y3YcMclHcLHPRef2nhrjzpHRk_kOt' }
+      ]
+    },
+    {
+      phase: 'CV',
+      title: 'Computer Vision (الرؤية الحاسوبية)',
+      sources: [
+        { type: 'يوتيوب', name: 'CV Video', url: 'https://youtube.com/watch?v=01sAkU_NvOY&si=RUIzjB-_1tlg_idI' }
+      ]
+    },
+    {
+  phase: 'المشروع التطبيقي الختامي للمسار',
+  isProject: true,
+  title: 'المشروع العملي النهائي لمسار الذكاء الاصطناعي الشامل',
+  desc: 'تصميم نظام ذكاء اصطناعي متكامل يدمج تقنيات التعلم الآلي والتعلم العميق ومعالجة اللغة الطبيعية والرؤية الحاسوبية، بهدف بناء تطبيق ذكي قادر على تحليل البيانات، فهم اللغة، واتخاذ قرارات أو تقديم توصيات بشكل تلقائي.',
+  ideas: [
+    'بناء مساعد ذكي (AI Assistant) يستطيع فهم أسئلة المستخدم والإجابة عليها باستخدام نموذج لغوي بسيط (LLM API أو نموذج تدريبي صغير).',
+    'تصميم نظام توصية (Recommendation System) يقترح محتوى أو دورات أو منتجات بناءً على سلوك المستخدم واهتماماته.',
+    'إنشاء نموذج تصنيف نصوص (Text Classification) لتحليل الرسائل أو التعليقات وتصنيفها (إيجابي / سلبي / محايد) باستخدام NLP.',
+    'تطوير نظام رؤية حاسوبية (Computer Vision) يتعرف على الصور أو الأشياء (Object Detection أو Image Classification).',
+    'بناء مشروع تنبؤ (Predictive Model) مثل توقع الأسعار أو النتائج باستخدام Machine Learning على بيانات حقيقية.',
+    'تصميم نظام ذكي متكامل يربط أكثر من نموذج (NLP + ML + CV) داخل تطبيق واحد يقدم تجربة AI شاملة.'
+  ]
+}
+  ],
+
+data_analysis:[
+ {
+      phase: 'python',
+      title: 'البيانات ',
+      sources: [
+        { type: 'سطر', name: ' full phat', url: 'https://satr.tuwaiq.edu.sa/path/OTZExaETAH/view' },
+        { type: 'سطر', name: 'php', url: 'https://satr.tuwaiq.edu.sa/path/qmgnjLVsLA/view' },
+                { type: 'يوتيوب', name: 'node js', url: 'https://youtube.com/watch?v=LG7ff9TVWjM&si=-2VLA1OBJUoWtj-j' }
+        
+      ]
+    },
+       {
+      phase: 'Power BI',
+      title: 'power bi',
+      sources: [
+        { type: 'يوتيوب', name: 'power bi Playlist', url: 'https://youtube.com/playlist?list=PLXlHqMRg9lAZPJ5loaPck60I91kAwMhT3&si=3-vo9w1jC14reJH9 ' },
+        { type: 'يوتيوب', name: 'power bi Playlist', url: 'https://youtube.com/playlist?list=PLof3yw6ZFPFhV75Ptf-5Q88bgUtLOBvOw&si=nrWfWU8MX8wTi-Sk ' },
+       { type: 'يوتيوب', name: 'power bi Playlist', url: 'https://youtube.com/watch?v=I0vQ_VLZTWg&si=8oR88Q4D7-ZPC6EE' }
+         
+      ]
+    },
+    {
+      phase: 'قواعد و تحليل البيانات',
+      title: 'BD',
+      sources: [
+        { type: 'سطر', name: 'BD Path', url: 'https://satr.tuwaiq.edu.sa/path/GeI4P6aBSK/view ' },
+         { type: 'سطر', name: 'BD Path', url: 'https://satr.tuwaiq.edu.sa/path/BDwtRrEpyD/view ' }
+      ]
+      
+    }, 
+     {phase:'المشروع التطبيقي الختامي للمسار', isProject:true, title:'المشروع العملي النهائي لمسار قواعد البيانات', desc:'بناء قاعدة بيانات متكاملة وتجهيز مستودعات رقمية آمنة ومستقرة قابلة للربط الفوري مع لوحات المراقبة والتحكم.', ideas:['تحليل بيانات كميات الأدوية وبناء مستودع بيانات يتوقع الاحتياجات الطبية المستقبلية المستقرة.', 'تصميم لوحة مؤشرات أداء تفاعلية لمتابعة ورصد مستويات تقدم وتطور المتدربين التقنيين فورا.']}
+],
+
+ Games: [
+            {
+      phase: 'Games',
+      title: 'تطوير الألعاب',
+      desc: 'تعلم صناعة الألعاب.',
+      sources: [
+        { type: 'سطر', name: 'Game Dev', url: 'https://satr.tuwaiq.edu.sa/path/QkAdKXTgYY/view' }
+      ]
+    },
+    {
+  phase: 'المشروع التطبيقي الختامي للمسار',
+  isProject: true,
+  title: 'المشروع العملي النهائي لمسار تطوير الألعاب',
+  desc: 'تصميم وبناء لعبة تفاعلية كاملة تشمل ميكانيك اللعب (Game Mechanics)، نظام نقاط، تحديات، ومستويات تقدم، مع التركيز على تجربة المستخدم (UX) وتوازن اللعب (Game Balance).',
+  ideas: [
+    'بناء لعبة 2D بسيطة (Platformer) تحتوي على قفز، جمع نقاط، ومراحل متدرجة الصعوبة باستخدام JavaScript أو Unity.',
+    'تصميم لعبة Quiz تفاعلية بنظام مستويات وصعوبة متزايدة مع مؤقت ونتائج نهائية وتحليل أداء اللاعب.',
+    'إنشاء لعبة "Survival" بسيطة تعتمد على زيادة الصعوبة مع الوقت مع نظام Health وScore ولوحة ترتيب (Leaderboard).',
+    'تصميم لعبة تعليمية تربط بين التعلم واللعب (Gamified Learning) مثل تعلم البرمجة أو اللغة عبر مراحل تفاعلية.'
+  ]
+}
+  ],
+  cryptography: [
+    {
+      phase: 'Security',
+      title: 'التشفير والحماية الرقمية',
+      sources: [
+        { type: 'سطر', name: 'Digital Security', url: 'https://satr.tuwaiq.edu.sa/course/QQMEfb9ADu/view' },
+        { type: 'سطر', name: 'Cryptography', url: 'https://satr.tuwaiq.edu.sa/course/FHsePHE4zL/view' }
+      ]
+    },
+    {
+  phase: 'المشروع التطبيقي الختامي للمسار',
+  isProject: true,
+  title: 'المشروع العملي النهائي لمسار الأمن السيبراني',
+  desc: 'تصميم نظام حماية ومراقبة أمنية يهدف إلى اكتشاف التهديدات، تحليل محاولات الاختراق، وتطبيق طبقات حماية متعددة على نظام أو تطبيق أو شبكة افتراضية مع توثيق شامل للإجراءات الأمنية المتبعة.',
+  ideas: [
+    'بناء نظام بسيط لاكتشاف محاولات تسجيل دخول مشبوهة (Brute Force Detection) عبر تتبع عدد المحاولات الفاشلة وتنبيه المسؤول عند تجاوز حد معين.',
+    'تصميم لوحة مراقبة أمنية تعرض السجلات (Logs) وتحلل النشاط غير الطبيعي داخل تطبيق ويب أو API باستخدام JavaScript أو Python.',
+    'إنشاء نموذج محاكاة لهجوم Phishing مع توضيح كيف يتم اكتشافه ومنعه وتوعية المستخدم بخطورته ضمن بيئة تعليمية آمنة.',
+    'تطبيق نظام صلاحيات (Role-Based Access Control) يحدد ما يمكن لكل مستخدم الوصول إليه داخل النظام ويمنع الوصول غير المصرح به.'
+  ]
+}
+  ],
+automation: [
+    {
+      phase: 'automation',
+      title: 'automation الاتمتة',
+      sources: [
+       { type: 'يوتيوب', name: 'Playlist 1', url: 'https://youtu.be/UIf-SlmMays?si=tLUrJmZOpzv94_9v' },
+              { type: 'يوتيوب', name: 'Playlist 1', url: 'https://youtu.be/3ntNY3sL4SI?si=lYPJ3vke0jfJNgsr' }
+      ]
+    },
+    {
+  phase: 'المشروع التطبيقي الختامي للمسار',
+  isProject: true,
+  title: 'المشروع العملي النهائي لمسار الأتمتة الذكية',
+  desc: 'تصميم وتنفيذ نظام أتمتة متكامل يهدف إلى تقليل التدخل اليدوي في العمليات اليومية باستخدام أدوات الأتمتة، وربط الأنظمة والخدمات المختلفة في سير عمل واحد ذكي وقابل للتوسع.',
+  ideas: [
+    'بناء نظام أتمتة لإرسال تقارير يومية تلقائية عبر البريد الإلكتروني أو Telegram اعتماداً على بيانات يتم جمعها من Google Sheets أو API.',
+    'تصميم Workflow ذكي باستخدام أدوات مثل Zapier أو Make يقوم بربط نماذج Google Forms مع قاعدة بيانات وتوليد إشعارات فورية للإدارة عند كل إدخال جديد.',
+    'إنشاء بوت أتمتة يقوم بمتابعة الطلبات أو المهام في منصة مثل Notion أو Trello وتحديث حالتها تلقائياً عند حدوث تغييرات.'
+  ]
+}
+  ],
+
+  graphic_design: [
+    {
+      phase: 'Design',
+      title: 'التصميم الجرافيكي',
+      sources: [
+        { type: 'يوتيوب', name: 'أساسيات الجرافيك 1', url: 'https://youtu.be/7ZUqRRyOaDI?si=z1p2iMxnl5bbLW9t' },
+        { type: 'يوتيوب', name: 'أساسيات الجرافيك 2', url: 'https://youtu.be/-vUzoYx3CT4?si=1bMQaJN5SBy9dg7v' }
+      ]
+    },
+     {phase:'المشروع التطبيقي الختامي للمسار', isProject:true, title:'المشروع العملي النهائي لمسار تصميم الجرافيك', desc:'تصميم دليل هوية بصرية كامل وشامل لإحدى الشركات الناشئة يشمل الشعار واختيار الألوان والخطوط والتطبيقات المرئية.', ideas:['بناء هوية بصرية كاملة لشركة تقنية ناشئة متخصصة في الخدمات السحابية والذكاء الاصطناعي.', 'تصميم كتيب إرشادي متكامل لهوية بصرية لجهة حكومية تعتمد معايير التباين العالي والتصميم المستدام.']}
+  ],
+
+  uiux: [
+    {
+      phase: 'UIUX',
+      title: 'تصميم UI/UX',
+      sources: [
+        { type: 'سطر', name: 'UI UX Path', url: 'https://satr.tuwaiq.edu.sa/path/JswbScYqpw/view' },
+        { type: 'إدراك', name: 'تخصص UI UX', url: 'https://www.edraak.org/programs/specialization/uiux-v1/' },
+        { type: 'يوتيوب', name: 'Playlist 1', url: 'https://youtube.com/@ahmadmsekmani?si=pLyX-oW19gi2WhbX  ' }
+      ]
+    },
+     {phase:'المشروع التطبيقي الختامي للمسار', isProject:true, title:'المشروع العملي النهائي لمسار واجهات المستخدم', desc:'تصميم واجهة لوحة تحكم وتجربة مستخدم مخصصة لقطاعات حيوية مثل الرعاية الصحية والنقل الذكي بأسلوب حديث ومتزن.', ideas:['تصميم واجهة متكاملة مريحة للعين لتطبيق منع هدر وفقد الأدوية الفائضة بوضوح.', 'ابتكار واجهات لوحة تحكم إلكترونية تفاعلية تخدم تنظيم النقل داخل المدن المزدحمة.']}
+  ],
+
+  english: [
+    {
+      phase: 'English',
+      title: 'اللغة الإنجليزية',
+      sources: [
+        { type: 'يوتيوب', name: 'Playlist 1', url: 'https://youtube.com/playlist?list=PLp22-4PivYmK1a3vHEw_bL_TclQUwpZsS&si=uF9LW1-KB1CYtI4J' },
+       { type: 'يوتيوب', name: 'Playlist 1', url: 'https://youtube.com/playlist?list=PLp22-4PivYmIsGY5eUPt67tnd2ZBfQpIw&si=g9LJ6Qu7l0kXU3jS ' },
+       { type: 'يوتيوب', name: 'Playlist 1', url: 'https://youtube.com/playlist?list=PLp22-4PivYmLo5pyYSib-I69t2ktZjqcQ&si=UWhpAsveD1a4mnAK ' }
+
+      ]
+    },
+     {phase:'المشروع التطبيقي الختامي للمسار', isProject:true, title:'المشروع العملي النهائي لمسار اللغة الإنجليزية', desc:'كتابة ملف توثيق تقني كامل بلغة إنجليزية برمجية سليمة، أو تسجيل عرض تقديمي يشرح فكرة فنية بأسلوب احترافي ومفهوم.', ideas:['إعداد وكتابة ملف توثيق كامل لمشروع مصادر مفتوحة المصدر باللغة الإنجليزية.', 'صياغة نموذج محاكاة لمراسلات بريدية رسمية وتقارير أداء فنية موجهة لإدارة شركة تقنية دولية بكفاءة عالية.']} 
+  ],
+
+  project_management: [
+    {
+      phase: 'PM',
+      title: 'إدارة المشاريع',
+      sources: [
+        { type: 'يوتيوب', name: 'Project Management', url: 'https://youtube.com/watch?v=uWPIsaYpY7U&si=C3g_3h6fgmq2-6sf' }
+      ]
+    },
+   {phase:'المشروع التطبيقي الختامي للمسار', isProject:true, title:'المشروع العملي النهائي لمسار إدارة المشاريع', desc:'إعداد خطة مشروع متكاملة توضح الجداول الزمنية، الموارد المطلوبة، والمخاطر المتوقعة ومستويات معالجتها وتتبعها بمرونة.', ideas:['بناء خطة إدارة رشيقة لتطوير وإطلاق تطبيق هاتف ذكي في غضون 6 أشهر مع توزيع المهام.', 'صياغة وثيقة نطاق عمل مخصصة لإعادة هيكلة البنية التحتية الرقمية لجهة تجارية متكاملة لحمايتها من التوقف.']}
+  ],
+};
+  let userXP = 0; let userLevel = 1;
+  let selectedFields = [];
+  let completedSteps = {};
+
+  document.getElementById('btn-start-adventure').addEventListener('click', startAdventure);
+  document.getElementById('btn-build-dash').addEventListener('click', buildDashboard);
+  initFieldsGrid();
+
+  function initFieldsGrid(){
+    document.getElementById('fields-grid').innerHTML = FIELDS.map(f => `
+      <div class="field-card" id="fcard-${f.id}">
+        <div class="field-icon">${f.icon}</div>
+        <div class="field-name">${f.name}</div>
+        <div class="field-desc">${f.desc}</div>
+      </div>
+    `).join('');
+    
+    FIELDS.forEach(f => {
+      document.getElementById(`fcard-${f.id}`).addEventListener('click', () => toggleField(f.id));
+    });
+  }
+
+  function toggleField(id){
+    const idx = selectedFields.indexOf(id);
+    const card = document.getElementById(`fcard-${id}`);
+    if(idx > -1){ selectedFields.splice(idx, 1); card.classList.remove('selected'); }
+    else { selectedFields.push(id); card.classList.add('selected'); }
+  }
+
+  function startAdventure(){
+    const name = document.getElementById('reg-name').value.trim();
+    if(!name){ alert('يرجى تدوين اسم المستخدم للبدء بنجاح'); return; }
+    document.getElementById('dash-username').innerText = name;
+    document.getElementById('cert-player-name').innerText = name;
+    
+    selectedFields = FIELDS.map(f => f.id);
+    FIELDS.forEach(f => document.getElementById(`fcard-${f.id}`).classList.add('selected'));
+    
+    triggerPageTransition('page-fields');
+  }
+
+  function buildDashboard(){
+    if(selectedFields.length === 0){ alert('الرجاء اختيار مسار واحد على الأثل للمتابعة'); return; }
+    const nav = document.getElementById('dash-nav');
+    nav.innerHTML = '';
+    
+    const mainTab = document.createElement('button');
+    mainTab.className = 'dash-tab active';
+    mainTab.innerHTML = `<i class="fas fa-desktop"></i> المقر الرئيسي والملخص`;
+    mainTab.addEventListener('click', (e) => switchTab(e.currentTarget, 'section-overview'));
+    nav.appendChild(mainTab);
+
+    selectedFields.forEach(fid => {
+      const f = FIELDS.find(x => x.id === fid);
+      const tab = document.createElement('button');
+      tab.className = 'dash-tab';
+      tab.innerHTML = `${f.icon} مسار ${f.name}`;
+      tab.addEventListener('click', (e) => switchTab(e.currentTarget, 'section-roadmap', fid));
+      nav.appendChild(tab);
+    });
+
+    updateStats(); 
+    triggerPageTransition('page-dashboard');
+    
+    setTimeout(() => {
+      const firstActiveTab = nav.children[1];
+      if(firstActiveTab) {
+        switchTab(firstActiveTab, 'section-roadmap', selectedFields[0]);
+      }
+    }, 450);
+  }
+
+  function updateStats(){
+    const statsContainer = document.getElementById('overview-stats');
+    let totalSteps = 0; selectedFields.forEach(fid => totalSteps += (ROADMAPS[fid] || []).length);
+    let doneCount = 0; Object.keys(completedSteps).forEach(k => { if(completedSteps[k]) doneCount++; });
+
+    statsContainer.innerHTML = `
+      <div class="stat-card">
+        <div class="stat-label">إجمالي رصيد النقاط المتراكمة الحالية</div>
+        <div class="stat-num" style="color: var(--primary)">${userXP} XP</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">المراحل والخطط التعليمية المستكملة كلياً</div>
+        <div class="stat-num" style="color: var(--success)">${doneCount} / ${totalSteps}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">مستوى الكفاءة والخبرة المحتسب</div>
+        <div class="stat-num">${userLevel}</div>
+      </div>
+    `;
+    document.getElementById('header-xp').innerText = `${userXP} XP`;
+    document.getElementById('user-lv-num').innerText = userLevel;
+    document.getElementById('user-lv-fill').style.width = `${Math.min(100, (userXP % 120 / 120) * 100)}%`;
+  }
+
+  function renderRoadmap(fid){
+    const container = document.getElementById('roadmap-content');
+    const f = FIELDS.find(x => x.id === fid);
+    const steps = ROADMAPS[fid] || [];
+    container.innerHTML = '';
+    
+    let wrapper = document.createElement('div');
+    wrapper.className = 'roadmap-container';
+    wrapper.innerHTML = `<div class="roadmap-field-title">${f.icon} خطة دراسة ومتابعة مسار: ${f.name}</div>`;
+
+    steps.forEach((s, idx) => {
+      const stepId = `${fid}-${idx}`; 
+      const isDone = !!completedSteps[stepId];
+      let stepEl = document.createElement('div');
+      
+      if(s.isProject){
+        stepEl.innerHTML = `
+          <div class="step-card">
+            <div class="step-header">
+              <div class="step-title">${s.title}</div>
+              <div class="step-phase">${s.phase}</div>
+            </div>
+            <div class="step-desc"><b>وصف متطلبات المشروع الختامي:</b> ${s.desc}</div>
+            <div class="ideas-box">
+              <h4>خيارات أفكار المشاريع المبتكرة والمقترحة من الذكاء الاصطناعي للمسار:</h4>
+              <ul>${s.ideas.map(idea => `<li>${idea}</li>`).join('')}</ul>
+            </div>
+            
+            <div class="project-submission-box" id="sub-box-${stepId}">
+              <div class="project-input-group">
+                <label>رابط تسليم المشروع العملي الختامي (رابط مستودع GitHub أو Google Drive الخاص بك للمراجعة)</label>
+                <input type="url" id="proj-url-${stepId}" placeholder="https://github.com/... أو https://drive.google.com/..." ${isDone ? 'disabled' : ''}>
+              </div>
+              <button class="btn-check ${isDone ? 'done' : ''}" id="btn-chk-${stepId}">
+                ${isDone ? '<i class="fas fa-file-contract"></i> استعراض وتنزيل الشهادة المعتمدة الصادرة' : '<i class="fas fa-cloud-upload-alt"></i> تسليم مراجعة المشروع الختامي واعتماد التخرج (+150 XP)'}
+              </button>
+            </div>
+          </div>
+        `;
+        wrapper.appendChild(stepEl);
+        setTimeout(() => {
+          document.getElementById(`btn-chk-${stepId}`).addEventListener('click', () => handleProjectSubmission(stepId, f.name));
+        }, 0);
+      } else {
+        let sourcesRows = s.sources.map(src => `
+          <tr>
+            <td style="font-weight:700; color:var(--text-main)">[${src.type}]</td>
+            <td>${src.name}</td>
+            <td><a href="${src.url}" target="_blank" class="source-link">عرض المصدر المعتمد <i class="fas fa-external-link-alt" style="font-size:10px"></i></a></td>
+          </tr>
+        `).join('');
+
+        stepEl.innerHTML = `
+          <div class="step-card">
+            <div class="step-header">
+              <div class="step-title">${s.title}</div>
+              <div class="step-phase">${s.phase}</div>
+            </div>
+            <div class="step-desc">${s.desc}</div>
+            <div class="sources-container">
+              <div class="sources-title"><i class="fas fa-book-reader"></i> جدول مصادر التعلم والمراجع المخصصة لهذه المرحلة:</div>
+              <div class="sources-table-wrapper">
+                <table class="sources-table">
+                  <thead>
+                    <tr>
+                      <th style="width: 15%">نوع المرجع</th>
+                      <th>اسم القناة / المنصة التعليمية</th>
+                      <th style="width: 25%">رابط الوصول مباشر</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${sourcesRows}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <button class="btn-check ${isDone ? 'done' : ''}" id="btn-chk-${stepId}">
+              ${isDone ? '<i class="fas fa-check-double"></i> مرحلة مكتملة ومسجلة' : '<i class="fas fa-check"></i> تم استكمال دراسة ومراجعة المرحلة (+60 XP)'}
+            </button>
+          </div>
+        `;
+        wrapper.appendChild(stepEl);
+        setTimeout(() => {
+          document.getElementById(`btn-chk-${stepId}`).addEventListener('click', () => toggleStepDone(stepId, 60, fid));
+        }, 0);
+      }
+    });
+    container.appendChild(wrapper);
+  }
+
+
+  
+  function handleProjectSubmission(stepId, trackName) {
+    const inputField = document.getElementById(`proj-url-${stepId}`);
+    if (completedSteps[stepId]) { openCertificateModal(trackName); return; }
+
+    const urlValue = inputField.value.trim();
+    if (!urlValue || (!urlValue.startsWith('http://') && !urlValue.startsWith('https://'))) {
+      alert('نظام الأمان: يرجى إدخال رابط تسليم صحيح (GitHub أو Google Drive الخاص بمشروعك) أولاً لإتمام تفعيل وثيقة التخرج المعتمدة بنجاح.');
+      return;
+    }
+
+    completedSteps[stepId] = true; inputField.disabled = true;
+    addXP(150); showXpPopup(150, "تم تدقيق وتسجيل تخرجك من المسار بنجاح");
+    openCertificateModal(trackName); renderRoadmap(stepId.split('-')[0]);
+  }
+
+  function openCertificateModal(trackName) {
+    const overlay = document.getElementById('cert-modal-overlay');
+    const card = document.getElementById('cert-card-panel');
+    document.getElementById('cert-track-text').innerText = `قد نجح بكل تميز وجدارة في إنهاء واجتياز كافة المتطلبات الهندسية والمراحل التعليمية وتطبيق ومراجعة المشروع العملي الختامي بنجاح متكامل في مسار [ ${trackName} ] المتطور والمعتمد.`;
+    
+    overlay.style.display = 'flex';
+    setTimeout(() => { overlay.style.opacity = '1'; card.style.transform = 'scale(1)'; }, 20);
+  }
+
+  function toggleStepDone(id, xp, fid){
+    if(completedSteps[id]){ completedSteps[id] = false; addXP(-xp); }
+    else{ completedSteps[id] = true; addXP(xp); showXpPopup(xp, "تم تحديث وحفظ التقدم بنجاح السحابي"); }
+    updateStats(); renderRoadmap(fid);
+  }
+
+  function addXP(amount){
+    userXP += amount; if(userXP < 0) userXP = 0;
+    userLevel = Math.floor(userXP / 120) + 1;
+    document.getElementById('xp-bar-fill').style.width = `${Math.min(100, (userXP / 1200) * 100)}%`;
+    updateStats();
+
+    const username = document.getElementById('dash-username').innerText;
+    if(username && username !== "المطور") {
+      set(ref(db, 'players/' + username), {
+        xp: userXP, level: userLevel, completedSteps: completedSteps, lastUpdated: new Date().toISOString()
+      }).catch(err => console.log(err));
+    }
+  }
+
+  function triggerPageTransition(targetId) {
+    const loader = document.getElementById('page-loader-bar');
+    const currentPage = document.querySelector('.page.active');
+    const targetPage = document.getElementById(targetId);
+    
+    loader.style.opacity = '1'; loader.style.width = '40%';
+    
+    if(currentPage) {
+      currentPage.classList.remove('fade-in');
+      setTimeout(() => {
+        currentPage.style.display = 'none';
+        currentPage.classList.remove('active');
+        
+        loader.style.width = '80%';
+        targetPage.style.display = 'block';
+        targetPage.classList.add('active');
+        
+        window.scrollTo({ top: 0 });
+        
+        setTimeout(() => {
+          targetPage.classList.add('fade-in');
+          loader.style.width = '100%';
+          setTimeout(() => { loader.style.opacity = '0'; loader.style.width = '0%'; }, 200);
+        }, 50);
+      }, 400);
+    } else {
+      targetPage.style.display = 'block';
+      targetPage.classList.add('active');
+      setTimeout(() => { targetPage.classList.add('fade-in'); loader.style.opacity = '0'; }, 50);
+    }
+  }
+
+  function switchTab(btn, sectionId, fid = null){
+    document.querySelectorAll('.dash-tab').forEach(t => t.classList.remove('active')); 
+    btn.classList.add('active');
+    
+    const sections = document.querySelectorAll('.dash-main-content');
+    sections.forEach(s => s.classList.remove('fade-in'));
+    
+    setTimeout(() => {
+      sections.forEach(s => s.classList.remove('active'));
+      const targetSection = document.getElementById(sectionId);
+      targetSection.classList.add('active');
+      
+      if(fid) renderRoadmap(fid); else updateStats();
+      
+      setTimeout(() => { targetSection.classList.add('fade-in'); }, 35);
+    }, 200);
+  }
+
+  function showXpPopup(xp, lbl){
+    const p = document.getElementById('xp-popup');
+    document.getElementById('xp-popup-num').innerText = `+${xp} XP`;
+    document.getElementById('xp-popup-label').innerText = lbl;
+    p.classList.add('show'); setTimeout(() => { p.classList.remove('show'); }, 1800);
+  }
+
+  window.closeCertificate = function() {
+    const overlay = document.getElementById('cert-modal-overlay');
+    overlay.style.opacity = '0'; setTimeout(() => { overlay.style.display = 'none'; }, 300);
+  };
+</script>
+</body>
+</html>
